@@ -1,0 +1,6 @@
+{
+  "name": "Caseirinho 24",
+  "description": "Loja digital oficial de pedidos online do restaurante Caseirinho 24. Lanches, pastéis, pizzas, bebidas e açaí com encomenda direta pelo WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
