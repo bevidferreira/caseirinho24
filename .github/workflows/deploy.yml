@@ -22,24 +22,62 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
+
+      - name: Print environment versions
+        run: |
+          echo "Node.js: $(node -v)"
+          echo "npm: $(npm -v)"
 
       - name: Install dependencies
         run: |
+          echo "=== Installing dependencies ==="
           if [ -f package-lock.json ]; then
+            echo "package-lock.json found -> running npm ci"
             npm ci --no-audit --no-fund
           else
+            echo "package-lock.json not found -> running npm install"
             npm install --no-audit --no-fund
           fi
 
-      - name: Type check
-        run: npm run lint
+      - name: TypeScript check
+        run: |
+          echo "=== Running TypeScript verification (npm run lint) ==="
+          npm run lint
 
       - name: Build static site
-        run: npm run build
+        run: |
+          echo "=== Building production bundle (npm run build) ==="
+          npm run build
+
+      - name: Verify dist output
+        run: |
+          echo "=== Verifying dist/ output ==="
+          if [ ! -f dist/index.html ]; then
+            echo "ERROR: dist/index.html was not generated."
+            exit 1
+          fi
+          if grep -q "/src/main.tsx" dist/index.html; then
+            echo "ERROR: dist/index.html still references /src/main.tsx instead of compiled assets."
+            exit 1
+          fi
+          if ! grep -q "/caseirinho24/assets/" dist/index.html; then
+            echo "ERROR: dist/index.html does not reference /caseirinho24/assets/."
+            exit 1
+          fi
+          if [ -z "$(find dist/assets -maxdepth 1 -name 'index-*.js' 2>/dev/null)" ]; then
+            echo "ERROR: Compiled JavaScript bundle missing in dist/assets/."
+            exit 1
+          fi
+          if [ -z "$(find dist/assets -maxdepth 1 -name 'index-*.css' 2>/dev/null)" ]; then
+            echo "ERROR: Compiled CSS bundle missing in dist/assets/."
+            exit 1
+          fi
+          echo "dist/ verification passed successfully."
+          ls -la dist
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -51,6 +89,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
+    if: success()
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages
