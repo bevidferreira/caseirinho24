@@ -57,7 +57,21 @@ export default function App() {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (item): item is CartItem =>
+              Boolean(item) &&
+              typeof item === 'object' &&
+              typeof item.cartItemId === 'string' &&
+              typeof item.productId === 'string' &&
+              typeof item.name === 'string' &&
+              typeof item.unitPrice === 'number' &&
+              Number.isFinite(item.unitPrice) &&
+              typeof item.quantity === 'number' &&
+              Number.isFinite(item.quantity) &&
+              item.quantity > 0
+          );
+        }
       }
     } catch {
       // Ignore storage access errors
